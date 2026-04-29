@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Node
+node_modules/
+package-lock.json
+npm-debug.log*
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Build / runtime artifacts
+*.pptx
+*.pdf
+ppt-output/
+.render_decoration_tmp.js
+*.bak
+
+# Logs
+*.log

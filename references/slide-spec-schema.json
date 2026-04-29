@@ -1,0 +1,318 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://claude.ai/ppt-native/slide-spec.schema.json",
+  "title": "ppt-native slide spec",
+  "description": "PptxGenJS-ready spec for one slide. Authored by the LLM in lockstep with the slide HTML; consumed by scripts-native/pptx_build.js.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "spec_version",
+    "page_num",
+    "page_type",
+    "theme_palette",
+    "fonts",
+    "slide_size",
+    "background",
+    "elements"
+  ],
+  "properties": {
+    "spec_version": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "page_num": { "type": "integer", "minimum": 1 },
+    "page_type": {
+      "type": "string",
+      "enum": ["cover", "toc", "section", "content", "end"]
+    },
+    "layout_hint": { "type": "string" },
+    "theme_palette": {
+      "type": "object",
+      "required": ["primary", "secondary", "accent", "bg", "fg", "muted"],
+      "additionalProperties": false,
+      "properties": {
+        "primary":   { "$ref": "#/$defs/hex6" },
+        "secondary": { "$ref": "#/$defs/hex6" },
+        "accent":    { "$ref": "#/$defs/hex6" },
+        "bg":        { "$ref": "#/$defs/hex6" },
+        "fg":        { "$ref": "#/$defs/hex6" },
+        "muted":     { "$ref": "#/$defs/hex6" }
+      }
+    },
+    "fonts": {
+      "type": "object",
+      "required": ["heading", "body"],
+      "additionalProperties": false,
+      "properties": {
+        "heading": { "$ref": "#/$defs/font_face" },
+        "body":    { "$ref": "#/$defs/font_face" },
+        "mono":    { "$ref": "#/$defs/font_face" }
+      }
+    },
+    "slide_size": {
+      "type": "object",
+      "required": ["w", "h"],
+      "additionalProperties": false,
+      "properties": {
+        "w": { "type": "number", "const": 13.333 },
+        "h": { "type": "number", "const": 7.5 }
+      }
+    },
+    "background": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["image", "solid"] },
+        "image_path": { "type": "string" },
+        "fallback_solid": { "$ref": "#/$defs/hex6" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "image" } } },
+          "then": { "required": ["image_path"] }
+        },
+        {
+          "if": { "properties": { "type": { "const": "solid" } } },
+          "then": { "required": ["fallback_solid"] }
+        }
+      ]
+    },
+    "elements": {
+      "type": "array",
+      "minItems": 0,
+      "maxItems": 40,
+      "items": {
+        "oneOf": [
+          { "$ref": "#/$defs/element_text"  },
+          { "$ref": "#/$defs/element_image" },
+          { "$ref": "#/$defs/element_chart" },
+          { "$ref": "#/$defs/element_table" },
+          { "$ref": "#/$defs/element_shape" }
+        ]
+      }
+    },
+    "speaker_notes": { "type": "string" },
+    "traceability": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source_html_path":     { "type": "string" },
+        "source_planning_path": { "type": "string" },
+        "decoration_render_meta": { "type": "string" }
+      }
+    }
+  },
+
+  "$defs": {
+    "hex6": {
+      "type": "string",
+      "pattern": "^[0-9A-F]{6}$",
+      "description": "6-char uppercase hex, NO leading #. PptxGenJS rejects '#' and 8-char ARGB."
+    },
+    "hex6_nullable": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/hex6" }
+      ]
+    },
+    "font_face": {
+      "type": "string",
+      "enum": [
+        "Calibri", "Calibri Light", "Cambria", "Georgia",
+        "Trebuchet MS", "Arial", "Arial Black", "Garamond",
+        "Palatino", "Impact", "Verdana", "Tahoma",
+        "Consolas", "Courier New"
+      ]
+    },
+
+    "geom_props": {
+      "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+      "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+      "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+      "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+      "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+      "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" }
+    },
+
+    "run": {
+      "type": "object",
+      "required": ["text"],
+      "additionalProperties": false,
+      "properties": {
+        "text":            { "type": "string" },
+        "font_face":       { "$ref": "#/$defs/font_face" },
+        "font_size_pt":    { "type": "number", "minimum": 4, "maximum": 200 },
+        "bold":            { "type": "boolean" },
+        "italic":          { "type": "boolean" },
+        "underline":       { "type": "boolean" },
+        "color":           { "$ref": "#/$defs/hex6" },
+        "char_spacing_pt": { "type": "number" }
+      }
+    },
+    "paragraph": {
+      "type": "object",
+      "required": ["runs"],
+      "additionalProperties": false,
+      "properties": {
+        "align":   { "enum": ["left", "center", "right", "justify"] },
+        "indent":  { "type": "number", "minimum": 0 },
+        "bullet":  { "type": "boolean" },
+        "runs":    { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/run" } }
+      }
+    },
+
+    "element_text": {
+      "type": "object",
+      "required": ["type", "x", "y", "w", "h", "paragraphs"],
+      "additionalProperties": false,
+      "properties": {
+        "type":           { "const": "text" },
+        "id":             { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+        "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+        "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+        "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "paragraphs":     { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/paragraph" } },
+        "fill":           { "$ref": "#/$defs/hex6_nullable" },
+        "valign":         { "enum": ["top", "middle", "bottom"] },
+        "margin_pt":      { "type": "number", "minimum": 0, "maximum": 36 },
+        "wrap":           { "type": "boolean" },
+        "shrink_to_fit":  { "type": "boolean" }
+      }
+    },
+    "element_image": {
+      "type": "object",
+      "required": ["type", "x", "y", "w", "h", "src_path"],
+      "additionalProperties": false,
+      "properties": {
+        "type":     { "const": "image" },
+        "id":       { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+        "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+        "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+        "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "src_path": { "type": "string" },
+        "sizing":   { "enum": ["contain", "cover", "fill"] },
+        "alt":      { "type": "string" },
+        "rounded_corner_in": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "element_chart": {
+      "type": "object",
+      "required": ["type", "x", "y", "w", "h", "chart_type", "series"],
+      "additionalProperties": false,
+      "properties": {
+        "type":          { "const": "chart" },
+        "id":            { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+        "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+        "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+        "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "chart_type":    { "enum": ["bar", "bar3d", "line", "pie", "doughnut", "radar", "scatter", "area"] },
+        "orientation":   { "enum": ["horizontal", "vertical"] },
+        "series": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["name", "labels", "values"],
+            "additionalProperties": false,
+            "properties": {
+              "name":   { "type": "string" },
+              "labels": { "type": "array", "items": { "type": "string" }, "minItems": 1 },
+              "values": { "type": "array", "items": { "type": "number" }, "minItems": 1 }
+            }
+          }
+        },
+        "colors":              { "type": "array", "items": { "$ref": "#/$defs/hex6" } },
+        "show_legend":         { "type": "boolean" },
+        "legend_pos":          { "enum": ["b", "t", "l", "r"] },
+        "show_title":          { "type": "boolean" },
+        "title":               { "type": "string" },
+        "title_font_pt":       { "type": "number", "minimum": 6, "maximum": 60 },
+        "cat_axis_label_color":{ "$ref": "#/$defs/hex6" },
+        "val_axis_label_color":{ "$ref": "#/$defs/hex6" },
+        "data_labels": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "show":   { "type": "boolean" },
+            "format": { "type": "string" }
+          }
+        }
+      }
+    },
+    "element_table": {
+      "type": "object",
+      "required": ["type", "x", "y", "w", "h", "rows"],
+      "additionalProperties": false,
+      "properties": {
+        "type":         { "const": "table" },
+        "id":           { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+        "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+        "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+        "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "col_widths_in":{ "type": "array", "items": { "type": "number", "minimum": 0.1 } },
+        "rows": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["text"],
+              "additionalProperties": false,
+              "properties": {
+                "text":          { "type": "string" },
+                "bold":          { "type": "boolean" },
+                "italic":        { "type": "boolean" },
+                "color":         { "$ref": "#/$defs/hex6" },
+                "fill":          { "$ref": "#/$defs/hex6_nullable" },
+                "align":         { "enum": ["left", "center", "right"] },
+                "valign":        { "enum": ["top", "middle", "bottom"] },
+                "font_size_pt":  { "type": "number", "minimum": 4, "maximum": 60 },
+                "font_face":     { "$ref": "#/$defs/font_face" }
+              }
+            }
+          }
+        },
+        "border": {
+          "type": "object",
+          "required": ["type", "pt", "color"],
+          "additionalProperties": false,
+          "properties": {
+            "type":  { "enum": ["solid", "dash", "none"] },
+            "pt":    { "type": "number", "minimum": 0, "maximum": 6 },
+            "color": { "$ref": "#/$defs/hex6" }
+          }
+        }
+      }
+    },
+    "element_shape": {
+      "type": "object",
+      "required": ["type", "x", "y", "w", "h", "shape_kind"],
+      "additionalProperties": false,
+      "properties": {
+        "type":               { "const": "shape" },
+        "id":                 { "type": "string", "pattern": "^[a-zA-Z0-9_-]+$" },
+        "x": { "type": "number", "minimum": -0.05, "maximum": 13.4 },
+        "y": { "type": "number", "minimum": -0.05, "maximum": 7.55 },
+        "w": { "type": "number", "minimum": 0.05, "maximum": 13.4 },
+        "h": { "type": "number", "minimum": 0.05, "maximum": 7.55 },
+        "z": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "shape_kind":         { "enum": ["rect", "roundRect", "ellipse", "line", "chevron", "triangle"] },
+        "fill":               { "$ref": "#/$defs/hex6_nullable" },
+        "line_color":         { "$ref": "#/$defs/hex6_nullable" },
+        "line_pt":            { "type": "number", "minimum": 0, "maximum": 6 },
+        "rounded_corner_in":  { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

@@ -1,13 +1,13 @@
 ---
 name: ppt-native
-description: 端到端生成元素可编辑的 PowerPoint .pptx 演示文稿——文本是真正的文本框（点击改字）、图表是 PowerPoint 原生 chart（右键编辑数据）、表格是原生 table、图片独立。覆盖从需求访谈、研究合成、大纲、风格锁定、单页双轨生成（HTML 视觉预览 + 结构化 slide-spec.json），到最终装配 .pptx 的完整流水线。当用户说「做一份 PPT 但要能在 PowerPoint 里改字/改图/改数据」「不要图片版的 PPT」「要 .pptx 不要 HTML」「做 PPT 给非程序员同事可以编辑」「要可编辑的 PowerPoint」时触发。也适用于英文："make an editable .pptx", "PowerPoint-native, not flattened", "deck that non-coders can edit", "presentation with editable text and charts"。
+description: 端到端生成元素可编辑的 PowerPoint .pptx 演示文稿——文本是真正的文本框（点击改字）、图表是 PowerPoint 原生 chart（右键编辑数据）、表格是原生 table、图片独立。覆盖从需求访谈、研究合成、大纲、风格锁定、单页双轨生成（HTML 视觉预览 + 结构化 slide-spec.json），到最终装配 .pptx 的完整流水线。当用户说「做一份 PPT 但要能在 PowerPoint 里改字/改图/改数据」「不要图片版的 PPT」「要可编辑的 PowerPoint」时触发。也适用于英文："make an editable .pptx", "PowerPoint-native, not flattened", "deck that non-coders can edit", "presentation with editable text and charts"。
 ---
 
 # ppt-native — 端到端可编辑 PPT 生成
 
 ## 1. 这个 skill 做什么
 
-`ppt-native` 是一条**完整、独立**的 PPT 生成流水线，从用户需求一路走到可在 PowerPoint 中元素级编辑的 `.pptx` 文件。它**不依赖任何外部 SKILL**，研究 / 大纲 / 风格 / 单页生成 / 装配六个阶段全部内置。
+`ppt-native` 是一条**完整、独立**的 PPT 生成流水线，从用户需求一路走到可在 PowerPoint 中元素级编辑的 `.pptx` 文件。研究 / 大纲 / 风格 / 单页生成 / 装配六个阶段全部内置。
 
 最终产物的可编辑性：
 

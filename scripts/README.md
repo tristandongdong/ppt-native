@@ -34,9 +34,7 @@
 |------|------|
 | `html_packager.py` | 生成 preview.html |
 | `html2png.py` | HTML -> PNG 截图 |
-| `html2svg.py` | HTML -> SVG 转换 |
 | `png2pptx.py` | PNG -> PPTX 导出 |
-| `svg2pptx.py` | SVG -> PPTX 导出 |
 
 ## 辅助
 

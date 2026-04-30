@@ -92,7 +92,6 @@ node ~/.claude/skills/ppt-native/scripts-native/pptx_smoke.js
 ```
 ppt-native/
 ├── SKILL.md                       # 触发说明（Claude Code 入口）
-├── dom-to-svg.bundle.js           # DOM→SVG 离线 bundle
 ├── references/
 │   ├── slide-spec-schema.json     # JSON Schema（LOAD-BEARING）
 │   ├── pptxgenjs-cheatsheet.md    # 踩坑 + 白名单

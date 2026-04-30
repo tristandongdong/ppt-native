@@ -74,7 +74,6 @@ pip install jsonschema
 ```
 ppt-native/
 ├── SKILL.md                                         # 本文件
-├── dom-to-svg.bundle.js                             # DOM→SVG 离线 bundle（HTML 截图依赖）
 ├── references/
 │   ├── slide-spec-schema.json                       # JSON Schema（LOAD-BEARING）
 │   ├── pptxgenjs-cheatsheet.md                      # 踩坑 + 白名单（LOAD-BEARING）

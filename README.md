@@ -40,7 +40,7 @@ bash ~/.claude/skills/ppt-native/scripts-native/setup.sh
 
 之后在 Claude Code 中说「做一份可编辑的 PPT 给非程序员同事改」即可触发。
 
-## 直接 CLI 使用（不走 Claude Code）
+## 直接 CLI 使用
 
 ```bash
 RUN=ppt-output/runs/<timestamp>-<topic>

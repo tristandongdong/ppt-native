@@ -33,6 +33,10 @@ from typing import List, Optional
 HERE = Path(__file__).resolve().parent
 NODE_BUILD = HERE / "pptx_build.js"
 SPEC_VALIDATOR = HERE / "slide_spec_validator.py"
+# 内置默认承载模板：存在即默认启用 template 路径（页1封面/页2内容/页3尾页）。
+BUNDLED_TEMPLATE = HERE.parent / "assets" / "template.pptx"
+
+sys.path.insert(0, str(HERE))
 
 
 def _natural_key(p: Path) -> List:
@@ -93,6 +97,22 @@ def _validate_specs(
     return failures
 
 
+def _run_template(
+    specs: List[Path], output: Path, asset_root: Path, template: Path
+) -> dict:
+    """走 template 承载路径（python-pptx）：把可编辑内容灌进 template.pptx。"""
+    import template_carrier  # 延迟导入，避免无模板时强依赖 python-pptx
+
+    try:
+        report = template_carrier.build_with_template(
+            [str(p) for p in specs], str(output), str(template), str(asset_root)
+        )
+        report["node_exit_code"] = None  # 该路径不经过 node
+        return report
+    except template_carrier.TemplateError as err:
+        return {"status": "error", "message": str(err)}
+
+
 def _run_node(specs: List[Path], output: Path, asset_root: Path) -> dict:
     job = {
         "specs": [str(p) for p in specs],
@@ -134,21 +154,50 @@ def _parse_args(argv: List[str]) -> argparse.Namespace:
         help=("解析相对 image_path / src_path 的根目录；"
               "缺省为 slides_dir.parent"),
     )
+    p.add_argument(
+        "--template", type=Path, default=None,
+        help=("用一份现成 .pptx 作为载体（python-pptx 路径）。"
+              "约定 页1=封面 / 页2=内容母版(克隆复用) / 页3=尾页。"
+              "缺省时若存在内置模板 assets/template.pptx 则自动启用；"
+              "提供时忽略 spec 背景与装饰，让模板视觉透出。"),
+    )
+    p.add_argument(
+        "--no-template", action="store_true",
+        help="强制走默认 PptxGenJS 从零装配，忽略内置模板。",
+    )
     p.add_argument("--skip-validation", action="store_true")
     return p.parse_args(argv)
 
 
+def _resolve_template(args: argparse.Namespace) -> Optional[Path]:
+    """决定最终载体模板：显式 --template > 内置模板（除非 --no-template）> 无。"""
+    if args.no_template:
+        return None
+    if args.template is not None:
+        return args.template
+    if BUNDLED_TEMPLATE.is_file():
+        return BUNDLED_TEMPLATE
+    return None
+
+
 def main() -> None:
     args = _parse_args(sys.argv[1:])
+
+    template = _resolve_template(args)
 
     if not args.slides_dir.is_dir():
         sys.stderr.write(
             f"[pptx_build] slides-dir 不存在：{args.slides_dir}\n"
         )
         sys.exit(2)
-    if not NODE_BUILD.exists():
+    if template is None and not NODE_BUILD.exists():
         sys.stderr.write(
             f"[pptx_build] 找不到 JS 生成器：{NODE_BUILD}\n"
+        )
+        sys.exit(2)
+    if template is not None and not template.is_file():
+        sys.stderr.write(
+            f"[pptx_build] 模板文件不存在：{template}\n"
         )
         sys.exit(2)
 
@@ -201,7 +250,18 @@ def main() -> None:
             sys.exit(1)
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    build_payload = _run_node(spec_paths, args.output, asset_root)
+    if template is not None:
+        report["carrier"] = "template"
+        report["template"] = str(template)
+        report["template_source"] = (
+            "explicit" if args.template is not None else "bundled-default"
+        )
+        build_payload = _run_template(
+            spec_paths, args.output, asset_root, template
+        )
+    else:
+        report["carrier"] = "pptxgenjs"
+        build_payload = _run_node(spec_paths, args.output, asset_root)
     report["build_status"] = (
         "ok" if build_payload.get("status") == "ok" else "failed"
     )

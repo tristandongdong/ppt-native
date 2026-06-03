@@ -199,10 +199,22 @@ python3 $SKILL/scripts-native/pptx_build.py \
 
 1. 在 `$RUN/slides/` 下 glob `slide-*.spec.json`（按 `page_num` 排序）。
 2. 对每份 spec 跑 `slide_spec_validator.py`，任何 spec 报错都会终止装配。
-3. 把 specs 打包成 JSON 任务，通过 stdin 喂给 `node pptx_build.js`。
-4. 写出 `$RUN/presentation.pptx` 与 `$RUN/native-build-report.json`。
+3. **载体选择**：若存在内置模板 `assets/template.pptx`（默认就有），自动走 `template_carrier.py`（python-pptx）把内容灌进模板；否则把 specs 打包成 JSON 任务、通过 stdin 喂给 `node pptx_build.js` 从零装配。
+4. 写出 `.pptx` 与构建报告（报告里 `carrier` 字段标明走的是 `template` 还是 `pptxgenjs`）。
 
-仅在调试时可加 `--skip-validation` 跳过校验。
+上面这条命令**默认就会套内置模板**——不需要任何额外参数。约定模板：
+**页 1 = 封面 / 页 2 = 内容母版（被克隆复用）/ 页 3 = 尾页**。模板路径下会忽略每页 `background`
+与装饰 PNG，让模板自身背景/版式透出（无需先跑 6.1 渲染装饰）；封面标题写进模板第 1 页的标题文本框，
+内容页标题写进克隆页的占位符，正文元素按原坐标叠上，文字/原生图表/原生表格/图片可编辑性照常保留。
+
+覆写：
+
+- `--template /path/to/other.pptx` — 临时换用另一份模板。
+- `--no-template` — 强制回退 PptxGenJS 从零装配。
+- 永久换默认模板 — 替换 `$SKILL/assets/template.pptx`。
+- `--skip-validation` — 仅调试时跳过校验。
+
+依赖 `python-pptx`（`setup.sh` 会安装）。冒烟：`python3 $SKILL/scripts-native/pptx_template_smoke.py --template $SKILL/assets/template.pptx`。
 
 ### 6.4 — PowerPoint 兼容性自检
 
@@ -227,6 +239,13 @@ node $SKILL/scripts-native/pptx_smoke.js
 ```
 
 `--out path.pptx` 可自定义输出路径；`--keep` 保留临时 spec 用于检查。
+
+template 承载路径的冒烟：
+
+```bash
+python3 $SKILL/scripts-native/pptx_template_smoke.py --template /path/to/template.pptx
+# → /tmp/ppt-native-template-smoke.pptx（封面 + 3 内容 + 尾页）
+```
 
 ---
 

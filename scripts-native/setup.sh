@@ -109,6 +109,24 @@ else
     fi
 fi
 
+# ----------------------------------------------------------- python-pptx
+
+# template 承载路径（pptx_build.py --template）依赖 python-pptx 来加载/克隆现成模板。
+say "检查 Python python-pptx（template 承载路径所需）"
+if python3 -c "import pptx" >/dev/null 2>&1; then
+    ok "python-pptx 已可用"
+else
+    if $check_only; then
+        warn "python-pptx 未安装（去掉 --check 即可自动安装）"
+    elif command -v pip3 >/dev/null 2>&1; then
+        say "通过 pip3 安装 python-pptx"
+        pip3 install python-pptx
+        ok "python-pptx 安装完成"
+    else
+        warn "缺少 pip3，请手动安装 python-pptx"
+    fi
+fi
+
 # ----------------------------------------------------------- 自检
 
 if $run_test; then

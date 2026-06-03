@@ -21,6 +21,8 @@ venv/
 
 # Build / runtime artifacts
 *.pptx
+# 例外：内置的默认承载模板需随仓库分发
+!assets/template.pptx
 *.pdf
 ppt-output/
 .render_decoration_tmp.js

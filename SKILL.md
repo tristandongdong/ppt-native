@@ -19,18 +19,25 @@ description: 端到端生成元素可编辑的 PowerPoint .pptx 演示文稿—�
 
 ## 2. 前置依赖（LOAD-BEARING）
 
+### 阶段 0 — 运行前自检（每次执行本 skill 的第一步，由助手自动完成，无需用户手动操作）
+
+**在进入阶段 1 之前，先无条件跑一次依赖自检**（幂等、已装好则秒回）：
+
 ```bash
-# Node + PptxGenJS（载体级依赖）
-npm install -g pptxgenjs@3.12.0
-
-# Puppeteer（装饰层抽取与 HTML 截图所需）
-node -e "require('puppeteer')" || npm install -g puppeteer
-
-# Python 依赖
-pip install jsonschema
+bash ~/.claude/skills/ppt-native/scripts-native/setup.sh --no-test
 ```
 
-`scripts-native/setup.sh` 自动完成上述全部步骤，并跑一次冒烟测试。
+这一步由助手在执行 skill 时自动运行——**用户不需要、也不应被要求自己敲任何命令**。
+`setup.sh` 会确保下列依赖就位（缺啥装啥）：
+
+```bash
+npm install -g pptxgenjs@3.12.0                      # PptxGenJS 载体（--no-template 回退路径）
+node -e "require('puppeteer')" || npm install -g puppeteer  # 装饰层抽取 / HTML 截图
+pip install jsonschema                               # spec 校验
+pip install python-pptx                              # 默认的模板承载路径所需
+```
+
+若某项安装失败（如无网络/无 npm 权限），向用户报告具体缺失项与手动安装命令，再继续。
 
 ## 3. PptxGenJS 踩坑清单（LOAD-BEARING）
 
@@ -69,11 +76,31 @@ pip install jsonschema
 `delivery_format == editable_pptx`：默认。跑完阶段 6，产出 `.pptx`。
 `delivery_format == both`：阶段 6 之后额外生成 preview.html。
 
+### 阶段 6 默认行为 —— 用内置模板承载（开箱即用）
+
+本 skill **内置了一份默认承载模板** `assets/template.pptx`。只要它存在，阶段 6.3 的
+`pptx_build.py` **默认就用它承载内容**——无需任何额外参数，调用 skill 即产出「套用该模板的可编辑 PPT」。
+
+模板约定：**页 1 = 封面 / 页 2 = 内容母版（克隆复用）/ 页 3 = 尾页**。
+
+- 装配走 `scripts-native/template_carrier.py`（python-pptx），因为 PptxGenJS 无法打开现成 `.pptx`。
+- **spec 契约与校验完全不变**（阶段 1–5 一字不改）；只是忽略每页 `background` 与装饰 PNG，让模板背景透出（默认模板路径下可跳过阶段 6.1 渲染装饰）。
+- 封面 = 模板第 1 页（标题写进其标题文本框）；尾页 = 模板第 3 页原样；其余页 = 克隆模板第 2 页（标题写进占位符，正文元素按原坐标叠上）。
+- 文字/原生图表/原生表格/图片的**可编辑性照常保留**；视觉骨架来自模板。
+- 依赖 `python-pptx`（`setup.sh` 会装）。冒烟：`python3 scripts-native/pptx_template_smoke.py --template assets/template.pptx`。
+
+覆写选项：
+- `--template /path/to/other.pptx`：临时换用另一份模板（同样需满足页1/页2/页3 约定）。
+- `--no-template`：强制回退到 PptxGenJS 从零装配（每页用 skill 自己生成的背景/装饰，不套模板）。
+- 想永久更换默认模板：替换 `assets/template.pptx` 即可。
+
 ## 5. skill 目录结构
 
 ```
 ppt-native/
 ├── SKILL.md                                         # 本文件
+├── assets/
+│   └── template.pptx                               # 内置默认承载模板（页1封面/页2内容/页3尾页）
 ├── references/
 │   ├── slide-spec-schema.json                       # JSON Schema（LOAD-BEARING）
 │   ├── pptxgenjs-cheatsheet.md                      # 踩坑 + 白名单（LOAD-BEARING）
@@ -108,12 +135,14 @@ ppt-native/
 │   ├── subagent_logger.py                           # 子代理执行日志
 │   └── ...
 └── scripts-native/                                  # 阶段 5 / 6 专用脚本
-    ├── pptx_build.js                                # PptxGenJS 调度器（LOAD-BEARING）
-    ├── pptx_build.py                                # Python CLI 包装
-    ├── pptx_smoke.js                                # 5 页冒烟测试
+    ├── pptx_build.js                                # PptxGenJS 调度器（LOAD-BEARING，默认路径）
+    ├── pptx_build.py                                # Python CLI 包装（含 --template 分派）
+    ├── template_carrier.py                          # --template 承载路径（python-pptx）
+    ├── pptx_smoke.js                                # 5 页冒烟测试（默认路径）
+    ├── pptx_template_smoke.py                       # 5 页冒烟测试（template 路径）
     ├── render_decoration.py                         # Puppeteer 抽取装饰 → 透明 PNG
     ├── slide_spec_validator.py                      # JSON Schema + 跨规则 + HTML 漂移检查
-    └── setup.sh                                     # 安装 node + pptxgenjs + puppeteer + jsonschema
+    └── setup.sh                                     # 安装 node + pptxgenjs + puppeteer + jsonschema + python-pptx
 ```
 
 ## 6. 单页工作流一览
